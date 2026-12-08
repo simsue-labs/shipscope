@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Forge build artifacts
+/.forge/
+dist/
+
+# Logs
+*.log
+
+# Local environment and secrets
+.env
+.env.*
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
