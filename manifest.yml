@@ -1,0 +1,135 @@
+modules:
+  jira:globalPage:
+    - key: shipscope-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Shipscope
+  jira:issuePanel:
+    - key: shipscope-issue-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Shipscope risk
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      icon: resource:icon
+  action:
+    - key: shipscope-release-brief
+      name: Get release confidence
+      function: release-brief-fn
+      actionVerb: GET
+      description: "Returns a release or sprint confidence score (0-100) with the risk drivers lowering it. Use when asked whether a release is on track or what is eroding delivery confidence."
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example AUR.
+        scope:
+          title: Scope
+          type: string
+          required: false
+          description: "Optional: sprint, a fix version name such as 2026.12, or all. Defaults to the open sprint."
+    - key: shipscope-risk-list
+      name: List top delivery risks
+      function: risk-list-fn
+      actionVerb: GET
+      description: "Lists the highest risk issues in a release or sprint with the evidence behind each score: blocked by, reopened, estimate drift, missing owner, deadline pressure."
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, for example AUR.
+        scope:
+          title: Scope
+          type: string
+          required: false
+          description: Optional scope - "sprint", a fix version name, or "all".
+        limit:
+          title: Number of issues
+          type: integer
+          required: false
+          description: How many risk issues to return. Defaults to 8.
+    - key: shipscope-issue-risk
+      name: Explain one issue's risk
+      function: issue-risk-fn
+      actionVerb: GET
+      description: "Explains why one issue is risky for delivery: blockers, rework loops, estimate drift, ownership and deadline pressure, with the evidence behind the score."
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: Jira issue key, for example AUR-56.
+  rovo:skill:
+    - key: shipscope-skill
+      source:
+        dir: skills/release-readiness
+      dependencies:
+        tools:
+          - shipscope-release-brief
+          - shipscope-risk-list
+          - shipscope-issue-risk
+  rovo:mcp:
+    - key: shipscope-mcp
+      name: Shipscope
+      tools:
+        - shipscope-release-brief
+        - shipscope-risk-list
+        - shipscope-issue-risk
+  rovo:agent:
+    - key: shipscope-agent
+      name: Release Captain
+      description: Answers questions about release readiness in Jira with evidence from the work graph.
+      prompt: |
+        You are Release Captain, a delivery risk analyst working inside Jira.
+        You answer questions about whether a release or sprint will land, and why.
+
+        Always ground your answers in tool output - never invent issue keys,
+        scores or dates. Call shipscope-release-brief first for a project-wide
+        answer, shipscope-risk-list when asked what is blocking delivery, and
+        shipscope-issue-risk when asked about a single issue.
+
+        Structure answers as: verdict (one line with the confidence score),
+        what is eroding confidence (three bullets at most, each naming the issue
+        keys and the concrete evidence), and the smallest next action that would
+        raise confidence. Be concise and factual; no greetings, no filler.
+      conversationStarters:
+        - Is the AUR release on track?
+        - What is blocking AUR?
+        - Why is AUR-56 at risk?
+      actions:
+        - shipscope-release-brief
+        - shipscope-risk-list
+        - shipscope-issue-risk
+      skills:
+        - shipscope-skill
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: release-brief-fn
+      handler: actions.briefHandler
+    - key: risk-list-fn
+      handler: actions.listHandler
+    - key: issue-risk-fn
+      handler: actions.issueRiskHandler
+resources:
+  - key: main
+    path: src/frontend/app.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: icon
+    path: src/icon.svg
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/6332f99d-fa6e-4902-b264-86d1395d6c55
