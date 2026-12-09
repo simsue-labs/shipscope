@@ -1,8 +1,12 @@
 # Shipscope — release confidence for Jira, with evidence
 
+[![ci](https://github.com/simsue-labs/shipscope/actions/workflows/ci.yml/badge.svg)](https://github.com/simsue-labs/shipscope/actions/workflows/ci.yml)
+
 **Shipscope answers one question a delivery team argues about every week: is this release going to land, and what exactly is in the way?**
 
 It reads the work graph Jira already holds — blocker links, changelog rework, estimate drift, ownership gaps, due dates — and turns it into a release confidence score from 0 to 100. Every point of risk comes with a fact you can open: `AUR-56 is blocked by NEB-11, which is in review on another team; its estimate moved 5 → 8 points after commitment; due in 5 days.`
+
+The risk engine is pure and deterministic, so it is tested without a Jira tenant: `node --test test/risk.test.mjs` runs 8 cases in about 120 ms, and CI runs it on every push.
 
 ![Shipscope dashboard](docs/dashboard.png)
 

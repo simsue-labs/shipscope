@@ -1,0 +1,21 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: risk engine tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # The risk engine is pure data-in/data-out, so the suite runs on plain
+      # Node with no install step: 8 cases, ~120 ms.
+      - name: Run the risk engine tests
+        run: node --test test/risk.test.mjs
